@@ -199,4 +199,241 @@
     'Eu te amo, Molly', '愛してるよ、モリー', '사랑해, 몰리',
     '我爱你，莫莉', 'أحبك يا مولي', 'Я тебе кохаю, Моллі',
     'Kocham cię, Molly', 'Miluji tě, Molly', 'Seni seviyorum, Molly',
-    'Ik hou van jou
+    'Ik hou van jou, Molly', 'Σ’ αγαπώ, Μόλι', 'Jag älskar dig, Molly',
+    'Szeretlek, Molly', 'Te iubesc, Molly', 'Mahal kita, Molly',
+    'Aku cinta kamu, Molly', 'Tôi yêu em, Molly', 'मैं तुमसे प्यार करता हूँ, मॉली'
+  ];
+  var sphereItems = [];
+  for (var j = 0; j < phrases.length; j++) {
+    var phi = Math.acos(1 - 2 * (j + 0.5) / phrases.length);
+    var theta = Math.PI * (1 + Math.sqrt(5)) * j;
+    sphereItems.push({
+      text: phrases[j],
+      x: Math.sin(phi) * Math.cos(theta),
+      y: Math.cos(phi),
+      z: Math.sin(phi) * Math.sin(theta)
+    });
+  }
+
+  // 3D-частицы для сердца
+  var heartPts = [];
+  for (var k = 0; k < 280; k++) {
+    var a = Math.random() * Math.PI * 2;
+    var fill = Math.pow(Math.random(), 0.45);
+    var hx = 16 * Math.pow(Math.sin(a), 3) * fill;
+    var hy = -(13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a)) * fill;
+    var hz = (Math.random() - 0.5) * 9 * fill;
+    heartPts.push({ x: hx, y: hy, z: hz, s: Math.random() * 2.2 + 0.8, c: Math.random() });
+  }
+
+  var rotY = 0, rotX = 0.15;
+  var dragging = false, lastX = 0, lastY = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function getNodePos(n) {
+    var cx = W / 2, cy = H * 0.48;
+    var s = Math.min(W, H) * 0.30;
+    return { x: cx + n.dx * s, y: cy + n.dy * s };
+  }
+
+  function handleTap(px, py) {
+    if (mode !== 'constellation') return;
+    for (var i = 0; i < baseNodes.length; i++) {
+      var p = getNodePos(baseNodes[i]);
+      var dist = Math.hypot(px - p.x, py - p.y);
+      if (dist < 38) {
+        lit[i] = true;
+        showToast(messages[i]);
+        return;
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', function(e) {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    handleTap(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', function(e) {
+    if (!dragging) return;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    if (mode === 'cosmos' || mode === 'heart') {
+      rotY += dx * 0.008;
+      rotX = Math.max(-1.2, Math.min(1.2, rotX + dy * 0.006));
+    }
+  });
+  window.addEventListener('pointerup', function() { dragging = false; });
+
+  document.getElementById('lightAll').addEventListener('click', function() {
+    for (var i = 0; i < lit.length; i++) lit[i] = true;
+    showToast('Молли, все звёзды горят для тебя ✨');
+  });
+
+  var lightBtn = document.getElementById('lightAll');
+  var navBtns = document.querySelectorAll('.nav-btn');
+  for (var b = 0; b < navBtns.length; b++) {
+    navBtns[b].addEventListener('click', function() {
+      mode = this.getAttribute('data-mode');
+      for (var j = 0; j < navBtns.length; j++) navBtns[j].classList.remove('active');
+      this.classList.add('active');
+      lightBtn.style.display = (mode === 'constellation') ? 'block' : 'none';
+      if (mode === 'cosmos') showToast('Вращай космос пальцем ✦');
+      if (mode === 'heart') showToast('Моё сердце бьётся для тебя, Молли ❤️');
+    });
+  }
+
+  var modal = document.getElementById('letterModal');
+  document.getElementById('openLetter').addEventListener('click', function() { modal.classList.add('open'); });
+  document.getElementById('closeLetter').addEventListener('click', function() { modal.classList.remove('open'); });
+
+  function draw() {
+    t += 0.016;
+    ctx.clearRect(0, 0, W, H);
+
+    // Звёздное небо
+    for (var i = 0; i < bgStars.length; i++) {
+      var st = bgStars[i];
+      var alpha = 0.25 + 0.65 * Math.sin(t * 2 + st.p) * 0.5 + 0.3;
+      ctx.fillStyle = 'rgba(215, 235, 255, ' + alpha.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (mode === 'constellation') {
+      // Линии созвездия
+      for (var e = 0; e < edges.length; e++) {
+        var a = edges[e][0], b = edges[e][1];
+        var pa = getNodePos(baseNodes[a]);
+        var pb = getNodePos(baseNodes[b]);
+        var both = lit[a] && lit[b];
+        ctx.strokeStyle = both ? 'rgba(95, 242, 210, 0.78)' : 'rgba(130, 170, 230, 0.22)';
+        ctx.lineWidth = both ? 2.2 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+      // Звёзды созвездия
+      for (var i = 0; i < baseNodes.length; i++) {
+        var p = getNodePos(baseNodes[i]);
+        var pulse = 1 + 0.16 * Math.sin(t * 3 + i);
+        var active = lit[i];
+        var rad = (active ? 10 : 7) * pulse;
+        var g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad * 3);
+        g.addColorStop(0, active ? 'rgba(255, 220, 240, 1)' : 'rgba(190, 225, 255, 0.9)');
+        g.addColorStop(0.4, active ? 'rgba(70, 240, 205, 0.5)' : 'rgba(100, 160, 255, 0.25)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = active ? '#fff' : '#d8ebff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, active ? 4.5 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Имя в центре
+      ctx.save();
+      ctx.font = '600 22px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255, 240, 248, 0.92)';
+      ctx.shadowColor = 'rgba(90, 240, 210, 0.7)';
+      ctx.shadowBlur = 16;
+      ctx.fillText('МОЛЛИ', W / 2, H * 0.48 + 4);
+      ctx.restore();
+    }
+
+    if (mode === 'cosmos') {
+      if (!dragging) rotY += 0.004;
+      var radius = Math.min(W, H) * 0.36;
+      var cx = W / 2, cy = H * 0.48;
+      var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      var cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+      var projected = sphereItems.map(function(item) {
+        var x1 = item.x * cosY - item.z * sinY;
+        var z1 = item.x * sinY + item.z * cosY;
+        var y2 = item.y * cosX - z1 * sinX;
+        var z2 = item.y * sinX + z1 * cosX;
+        var scale = 3.2 / (3.2 - z2);
+        return {
+          text: item.text,
+          x: cx + x1 * radius * scale,
+          y: cy + y2 * radius * scale,
+          z: z2,
+          scale: scale
+        };
+      });
+      projected.sort(function(a, b) { return a.z - b.z; });
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (var i = 0; i < projected.length; i++) {
+        var pr = projected[i];
+        var alpha = Math.max(0.18, Math.min(1, (pr.z + 1.2) / 2.2));
+        var fs = Math.round(11 + pr.scale * 5);
+        ctx.font = '600 ' + fs + 'px -apple-system, sans-serif';
+        ctx.fillStyle = (pr.z > 0.25)
+          ? 'rgba(255, 195, 225, ' + alpha.toFixed(2) + ')'
+          : 'rgba(165, 225, 255, ' + alpha.toFixed(2) + ')';
+        ctx.fillText(pr.text, pr.x, pr.y);
+      }
+    }
+
+    if (mode === 'heart') {
+      if (!dragging) rotY += 0.008;
+      var beat = 1 + 0.08 * Math.sin(t * 4.5);
+      var s = (Math.min(W, H) / 48) * beat;
+      var cx = W / 2, cy = H * 0.46;
+      var cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+      for (var i = 0; i < heartPts.length; i++) {
+        var hp = heartPts[i];
+        var x1 = hp.x * cosY - hp.z * sinY;
+        var z1 = hp.x * sinY + hp.z * cosY;
+        var pScale = 1 + z1 * 0.025;
+        var sx = cx + x1 * s * pScale;
+        var sy = cy + hp.y * s * pScale;
+        var al = Math.max(0.25, Math.min(1, 0.55 + z1 * 0.05));
+        ctx.fillStyle = hp.c > 0.45
+          ? 'rgba(255, 110, 175, ' + al.toFixed(2) + ')'
+          : 'rgba(110, 240, 220, ' + al.toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.arc(sx, sy, hp.s * pScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.font = '700 26px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#ff7eb3';
+      ctx.shadowBlur = 18;
+      ctx.fillText('Молли', cx, cy + s * 19);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
