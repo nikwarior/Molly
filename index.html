@@ -1,549 +1,202 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#03050f">
-    <title>Молли ✨</title>
-    <style>
-        /* Базовые стили и сброс */
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Для Молли ✨</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #0c1430 0%, #050814 60%, #020308 100%);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            background-color: #03050f;
-            color: #fff3e0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            overscroll-behavior: none;
-        }
+  .top-bar {
+    position: fixed; top: 18px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 10; pointer-events: none;
+  }
+  .badge, .letter-btn {
+    pointer-events: auto;
+    background: rgba(15, 22, 46, 0.72);
+    border: 1px solid rgba(150, 220, 255, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; letter-spacing: 1.5px; color: #eef7ff;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #38f2c2; box-shadow: 0 0 10px #38f2c2;
+  }
+  .letter-btn { cursor: pointer; letter-spacing: 0.3px; }
+  .letter-btn:active { transform: scale(0.95); }
 
-        /* Полноэкранный Canvas 2D */
-        #space-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-            z-index: 1;
-        }
+  .action-btn {
+    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+    z-index: 10; cursor: pointer;
+    background: rgba(20, 28, 56, 0.8);
+    border: 1px solid rgba(160, 220, 255, 0.35);
+    color: #fff; font-size: 14px; padding: 11px 22px; border-radius: 999px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  }
+  .action-btn:active { transform: translateX(-50%) scale(0.95); }
 
-        /* Стеклянные элементы (Glassmorphism) */
-        .glass {
-            background: rgba(10, 15, 34, 0.52);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 243, 224, 0.14);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
+  .toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+    z-index: 12; width: min(90vw, 360px); text-align: center;
+    background: rgba(14, 20, 44, 0.88);
+    border: 1px solid rgba(255, 190, 220, 0.35);
+    border-radius: 16px; padding: 12px 16px;
+    font-size: 14px; line-height: 1.45; color: #ffeef6;
+    opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    backdrop-filter: blur(10px);
+  }
+  .toast.show { opacity: 1; }
 
-        /* Верхняя панель */
-        .top-bar {
-            position: fixed;
-            top: max(14px, env(safe-area-inset-top));
-            left: 14px;
-            right: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            z-index: 20;
-            pointer-events: none;
-        }
+  .bottom-nav {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 10; display: flex; gap: 6px; padding: 5px;
+    background: rgba(12, 18, 38, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px; backdrop-filter: blur(12px);
+  }
+  .nav-btn {
+    border: none; background: transparent; color: rgba(255,255,255,0.68);
+    font-size: 13px; padding: 10px 16px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap; transition: all 0.25s;
+  }
+  .nav-btn.active {
+    background: rgba(66, 214, 195, 0.22);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(96, 240, 215, 0.45);
+  }
 
-        .brand-pill {
-            pointer-events: auto;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            border-radius: 999px;
-            font-size: 13px;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: #fff3e0;
-            font-weight: 600;
-        }
-
-        .brand-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #1de9b6;
-            box-shadow: 0 0 10px #1de9b6, 0 0 18px rgba(29, 233, 182, 0.6);
-            animation: pulseDot 2.4s ease-in-out infinite;
-        }
-
-        @keyframes pulseDot {
-            0%, 100% { transform: scale(1); opacity: 0.85; }
-            50% { transform: scale(1.35); opacity: 1; }
-        }
-
-        .letter-btn {
-            pointer-events: auto;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 9px 16px;
-            border-radius: 999px;
-            color: #fff3e0;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease;
-        }
-
-        .letter-btn:active {
-            transform: scale(0.94);
-            background: rgba(244, 143, 177, 0.22);
-            border-color: rgba(244, 143, 177, 0.55);
-        }
-
-        /* Карточка послания сверху (для режима Созвездие) */
-        .note-card {
-            position: fixed;
-            top: max(68px, calc(env(safe-area-inset-top) + 56px));
-            left: 50%;
-            transform: translateX(-50%) translateY(-10px);
-            width: calc(100% - 28px);
-            max-width: 420px;
-            padding: 14px 18px;
-            border-radius: 20px;
-            text-align: center;
-            z-index: 18;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .note-card.visible {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        .note-text {
-            font-family: Georgia, "Times New Roman", serif;
-            font-style: italic;
-            font-size: 15.5px;
-            line-height: 1.45;
-            color: #fff3e0;
-        }
-
-        .note-index {
-            font-size: 11px;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-            color: #1de9b6;
-            margin-bottom: 4px;
-            font-weight: 600;
-        }
-
-        /* Кнопка дополнительного действия (Зажечь всё / Зум) */
-        .aux-controls {
-            position: fixed;
-            bottom: max(84px, calc(env(safe-area-inset-bottom) + 74px));
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            z-index: 20;
-            transition: opacity 0.35s ease;
-        }
-
-        .aux-btn {
-            padding: 8px 16px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 500;
-            color: #fff3e0;
-            cursor: pointer;
-            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .aux-btn:active {
-            transform: scale(0.93);
-            background: rgba(29, 233, 182, 0.22);
-            border-color: rgba(29, 233, 182, 0.6);
-        }
-
-        /* Нижнее стеклянное меню режимов */
-        .bottom-nav {
-            position: fixed;
-            bottom: max(18px, env(safe-area-inset-bottom));
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            padding: 5px;
-            border-radius: 999px;
-            z-index: 25;
-            max-width: calc(100% - 24px);
-        }
-
-        .nav-pill {
-            padding: 10px 16px;
-            border-radius: 999px;
-            border: none;
-            background: transparent;
-            color: rgba(255, 243, 224, 0.68);
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .nav-pill.active {
-            background: linear-gradient(135deg, rgba(244, 143, 177, 0.32), rgba(29, 233, 182, 0.24));
-            color: #ffffff;
-            border: 1px solid rgba(255, 243, 224, 0.28);
-            box-shadow: 0 4px 18px rgba(244, 143, 177, 0.22);
-        }
-
-        .nav-pill:active {
-            transform: scale(0.95);
-        }
-
-        /* Модальное окно с письмом */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            background: rgba(3, 5, 15, 0.72);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.35s ease;
-        }
-
-        .modal-backdrop.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-card {
-            width: 100%;
-            max-width: 420px;
-            max-height: 82dvh;
-            overflow-y: auto;
-            border-radius: 28px;
-            padding: 28px 24px 24px;
-            background: linear-gradient(165deg, rgba(16, 22, 48, 0.88), rgba(8, 12, 28, 0.94));
-            border: 1px solid rgba(244, 143, 177, 0.28);
-            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7), 0 0 40px rgba(244, 143, 177, 0.12);
-            transform: translateY(18px) scale(0.96);
-            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .modal-backdrop.open .modal-card {
-            transform: translateY(0) scale(1);
-        }
-
-        .modal-eyebrow {
-            font-size: 11px;
-            letter-spacing: 0.2em;
-            text-transform: uppercase;
-            color: #1de9b6;
-            margin-bottom: 8px;
-            font-weight: 600;
-        }
-
-        .modal-title {
-            font-family: Georgia, "Times New Roman", serif;
-            font-size: 26px;
-            font-weight: 400;
-            color: #fff3e0;
-            margin-bottom: 16px;
-        }
-
-        .modal-body {
-            font-family: Georgia, "Times New Roman", serif;
-            font-size: 16px;
-            line-height: 1.65;
-            color: rgba(255, 243, 224, 0.92);
-        }
-
-        .modal-body p + p {
-            margin-top: 14px;
-        }
-
-        .modal-sign {
-            margin-top: 20px;
-            text-align: right;
-            font-family: Georgia, "Times New Roman", serif;
-            font-style: italic;
-            font-size: 17px;
-            color: #f48fb1;
-        }
-
-        .modal-close {
-            margin-top: 22px;
-            width: 100%;
-            padding: 13px 20px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 243, 224, 0.25);
-            background: linear-gradient(135deg, rgba(244, 143, 177, 0.3), rgba(29, 233, 182, 0.22));
-            color: #fff3e0;
-            font-size: 14px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            cursor: pointer;
-            transition: transform 0.16s ease;
-        }
-
-        .modal-close:active {
-            transform: scale(0.97);
-        }
-    </style>
+  .modal {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(3, 6, 18, 0.82);
+    backdrop-filter: blur(12px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: min(92vw, 390px);
+    background: linear-gradient(160deg, rgba(20, 28, 58, 0.96), rgba(11, 14, 30, 0.98));
+    border: 1px solid rgba(255, 195, 220, 0.3);
+    border-radius: 24px; padding: 26px 22px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+  .modal-card h2 {
+    font-size: 22px; margin-bottom: 14px; color: #ffd4e5; font-weight: 600;
+  }
+  .modal-card p {
+    font-size: 15px; line-height: 1.65; color: rgba(242, 246, 255, 0.92);
+    margin-bottom: 18px;
+  }
+  .close-btn {
+    border: none; cursor: pointer;
+    background: linear-gradient(90deg, #ff7eb3, #8e8dff);
+    color: #fff; font-size: 14px; font-weight: 600;
+    padding: 11px 28px; border-radius: 999px;
+  }
+</style>
 </head>
 <body>
 
-    <!-- Полноэкранный интерактивный космос -->
-    <canvas id="space-canvas"></canvas>
+<canvas id="c"></canvas>
 
-    <!-- Верхняя панель -->
-    <header class="top-bar">
-        <div class="brand-pill glass">
-            <span class="brand-dot"></span>
-            <span>Молли</span>
-        </div>
-        <button id="open-letter-btn" class="letter-btn glass" type="button">
-            <span>Письмо</span>
-            <span>✦</span>
-        </button>
-    </header>
+<div class="top-bar">
+  <div class="badge"><span class="dot"></span><span>МОЛЛИ</span></div>
+  <button class="letter-btn" id="openLetter">Письмо ✦</button>
+</div>
 
-    <!-- Карточка нежного послания (режим Созвездие) -->
-    <div id="note-card" class="note-card glass">
-        <div id="note-index" class="note-index">Звезда 1 из 7</div>
-        <div id="note-text" class="note-text">Ты — мой самый яркий свет в этой огромной вселенной.</div>
-    </div>
+<div class="toast" id="toast"></div>
 
-    <!-- Вспомогательные кнопки над нижним меню -->
-    <div id="aux-controls" class="aux-controls">
-        <button id="light-all-btn" class="aux-btn glass" type="button">✦ Зажечь всё</button>
-        <button id="zoom-out-btn" class="aux-btn glass" type="button" style="display: none;">−</button>
-        <button id="zoom-in-btn" class="aux-btn glass" type="button" style="display: none;">+</button>
-    </div>
+<button class="action-btn" id="lightAll">✦ Зажечь всё</button>
 
-    <!-- Нижняя панель переключения режимов -->
-    <nav class="bottom-nav glass" aria-label="Режимы космоса">
-        <button class="nav-pill active" data-mode="constellation" type="button">Созвездие</button>
-        <button class="nav-pill" data-mode="galaxy" type="button">Космос имён</button>
-        <button class="nav-pill" data-mode="heart" type="button">Сердце</button>
-    </nav>
+<div class="bottom-nav">
+  <button class="nav-btn active" data-mode="constellation">Созвездие</button>
+  <button class="nav-btn" data-mode="cosmos">Космос имён</button>
+  <button class="nav-btn" data-mode="heart">Сердце</button>
+</div>
 
-    <!-- Модальное окно с письмом -->
-    <div id="letter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <div class="modal-card">
-            <div class="modal-eyebrow">Для самой особенной</div>
-            <h2 id="modal-title" class="modal-title">Моя дорогая Молли</h2>
-            <div class="modal-body">
-                <p>Среди миллиардов звёзд, бесконечных галактик и случайных встреч мне посчастливилось найти тебя. Рядом с тобой даже самый обычный день становится похож на маленькое чудо.</p>
-                <p>Я бесконечно ценю твой смех, твою теплоту и то, как светло становится на душе, когда я просто думаю о тебе. Ты делаешь мой мир живым, красивым и настоящим.</p>
-                <p>Пусть этот маленький космос напоминает тебе о главном: где бы мы ни были, ты всегда — мой дом и моя самая большая любовь.</p>
-            </div>
-            <div class="modal-sign">С любовью, навсегда твой ✦</div>
-            <button id="close-letter-btn" class="modal-close" type="button">Вернуться к звёздам</button>
-        </div>
-    </div>
+<div class="modal" id="letterModal">
+  <div class="modal-card">
+    <h2>Молли ✦</h2>
+    <p>
+      Ты — моя самая яркая звезда в этом огромном мире.<br><br>
+      Рядом с тобой даже самый обычный день становится особенным. Мне нравится твоя улыбка, твой голос и то, как тепло становится рядом с тобой.<br><br>
+      Я очень сильно тебя люблю ❤️
+    </p>
+    <button class="close-btn" id="closeLetter">Обнять ✨</button>
+  </div>
+</div>
 
-    <script>
-        (function () {
-            "use strict";
+<script>
+(function() {
+  var canvas = document.getElementById('c');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, dpr = 1;
+  var mode = 'constellation';
+  var t = 0;
 
-            // =========================================================================
-            // 1. НАСТРОЙКА CANVAS И РАЗМЕРОВ (с учётом Retina / DPR для Telegram)
-            // =========================================================================
-            var canvas = document.getElementById("space-canvas");
-            var ctx = canvas.getContext("2d");
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('show');
+    }, 3200);
+  }
 
-            var W = window.innerWidth;
-            var H = window.innerHeight;
-            var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  // Фон из звёзд
+  var bgStars = [];
+  for (var i = 0; i < 160; i++) {
+    bgStars.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.3,
+      p: Math.random() * Math.PI * 2,
+      s: Math.random() * 0.02 + 0.008
+    });
+  }
 
-            function resize() {
-                W = window.innerWidth;
-                H = window.innerHeight;
-                DPR = Math.min(window.devicePixelRatio || 1, 2);
-                canvas.width = Math.floor(W * DPR);
-                canvas.height = Math.floor(H * DPR);
-                canvas.style.width = W + "px";
-                canvas.style.height = H + "px";
-                ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-                buildConstellationNodes();
-                buildHeartTargets();
-            }
+  // Созвездие из 7 звёзд в форме сердца
+  var messages = [
+    'Молли, ты моё главное чудо ✨',
+    'Обожаю твою улыбку и глаза 💫',
+    'С тобой хочется встречать каждый рассвет 🌅',
+    'Ты делаешь мой мир светлее и теплее 💖',
+    'На всех языках мира я люблю только тебя 🌍',
+    'Ты — мой самый родной человек 🤍',
+    'Люблю тебя бесконечно сильно, Молли ❤️'
+  ];
+  var baseNodes = [
+    { dx: 0,     dy: -0.28 },
+    { dx: -0.52, dy: -0.62 },
+    { dx: -0.92, dy: -0.05 },
+    { dx: -0.46, dy: 0.48 },
+    { dx: 0,     dy: 0.86 },
+    { dx: 0.46,  dy: 0.48 },
+    { dx: 0.92,  dy: -0.05 }
+  ];
+  var lit = [false, false, false, false, false, false, false];
+  var edges = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[1,0],[0,6]];
 
-            // =========================================================================
-            // 2. ДАННЫЕ: ПОСЛАНИЯ И ИМЯ МОЛЛИ НА 22 ЯЗЫКАХ
-            // =========================================================================
-            var LOVE_NOTES = [
-                "Ты — мой самый яркий свет в этой огромной вселенной.",
-                "С тобой даже тишина звучит как музыка.",
-                "Твоя улыбка меняет гравитацию вокруг меня.",
-                "Я люблю тебя больше, чем все звёзды на этом небе.",
-                "Ты — моё самое тёплое место в этом мире.",
-                "Каждое мгновение рядом с тобой хочется запомнить навсегда.",
-                "Молли, ты — моё главное чудо. Я тебя люблю."
-            ];
-
-            var MULTILINGUAL_MOLLY = [
-                "Я люблю тебя, Молли",
-                "I love you, Molly",
-                "Je t'aime, Molly",
-                "Te amo, Molly",
-                "Ti amo, Molly",
-                "Ich liebe dich, Molly",
-                "愛してる、モリー",
-                "사랑해, 몰리",
-                "我爱你，莫莉",
-                "أحبكِ يا مولي",
-                "Seni seviyorum, Molly",
-                "Eu te amo, Molly",
-                "Σ' αγαπώ, Μόλλυ",
-                "Kocham Cię, Molly",
-                "Я кохаю тебе, Моллі",
-                "मैं तुमसे प्यार करता हूँ, मॉली",
-                "ฉันรักเธอนะ มอลลี่",
-                "Jag älskar dig, Molly",
-                "Ik hou van jou, Molly",
-                "אני אוהב אותך, מולי",
-                "მიყვარხარ, მოლი",
-                "Սիրում եմ քեզ, Մոլլի",
-                "Молли ✦ Molly"
-            ];
-
-            // =========================================================================
-            // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И КАМЕРЫ
-            // =========================================================================
-            var mode = "constellation"; // "constellation" | "galaxy" | "heart"
-            var time = 0;
-
-            // Вращение / параллакс
-            var rotX = 0.25;
-            var rotY = 0;
-            var targetRotX = 0.25;
-            var targetRotY = 0;
-            var autoSpin = true;
-            var galaxyZoom = 1.0;
-
-            // Указатель (мышь / палец)
-            var isDragging = false;
-            var dragMoved = false;
-            var lastX = 0;
-            var lastY = 0;
-            var activePointers = {};
-            var lastPinchDist = 0;
-
-            // UI элементы
-            var noteCard = document.getElementById("note-card");
-            var noteIndexEl = document.getElementById("note-index");
-            var noteTextEl = document.getElementById("note-text");
-            var lightAllBtn = document.getElementById("light-all-btn");
-            var zoomInBtn = document.getElementById("zoom-in-btn");
-            var zoomOutBtn = document.getElementById("zoom-out-btn");
-            var navPills = document.querySelectorAll(".nav-pill");
-
-            // =========================================================================
-            // 4. ФОНОВЫЙ КОСМОС: ЗВЁЗДЫ, ТУМАННОСТИ, ПАДАЮЩИЕ ЗВЁЗДЫ, ИСКРЫ
-            // =========================================================================
-            var bgStars = [];
-            for (var i = 0; i < 180; i++) {
-                bgStars.push({
-                    x: Math.random() * 1.4 - 0.2,
-                    y: Math.random() * 1.4 - 0.2,
-                    z: Math.random() * 0.9 + 0.1,
-                    r: Math.random() * 1.6 + 0.35,
-                    phase: Math.random() * Math.PI * 2,
-                    speed: Math.random() * 0.02 + 0.008,
-                    hue: Math.random() > 0.72 ? "#1de9b6" : (Math.random() > 0.55 ? "#f48fb1" : "#fff3e0")
-                });
-            }
-
-            var nebulas = [
-                { x: 0.2, y: 0.25, r: 0.48, color: "rgba(29, 233, 182, 0.085)" },
-                { x: 0.78, y: 0.68, r: 0.52, color: "rgba(244, 143, 177, 0.095)" },
-                { x: 0.5, y: 0.48, r: 0.42, color: "rgba(92, 107, 192, 0.08)" }
-            ];
-
-            var shootingStars = [];
-            var tapParticles = [];
-
-            function spawnTapRing(x, y) {
-                var count = 20;
-                for (var i = 0; i < count; i++) {
-                    var angle = (Math.PI * 2 * i) / count + Math.random() * 0.2;
-                    var speed = Math.random() * 2.4 + 1.1;
-                    tapParticles.push({
-                        x: x,
-                        y: y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
-                        life: 1,
-                        decay: Math.random() * 0.02 + 0.016,
-                        size: Math.random() * 2.2 + 1.2,
-                        color: i % 3 === 0 ? "#1de9b6" : (i % 2 === 0 ? "#f48fb1" : "#fff3e0")
-                    });
-                }
-            }
-
-            // =========================================================================
-            // 5. РЕЖИМ 1: СОЗВЕЗДИЕ (7 интерактивных звёзд в форме сердца/короны)
-            // =========================================================================
-            var constellationNodes = [];
-            var litSet = [false, false, false, false, false, false, false];
-            var litOrder = [];
-            var activeNoteIndex = -1;
-
-            function buildConstellationNodes() {
-                var cx = W / 2;
-                var cy = H * 0.5;
-                var s = Math.min(W, H) * 0.31;
-
-                // Гармоничная форма сердца/короны из 7 звёзд
-                var coords = [
-                    { dx: 0.0,  dy: -0.32 }, // 0: центральная верхняя выемка
-                    { dx: -0.58, dy: -0.68 }, // 1: левая вершина
-                    { dx: -0.92, dy: -0.10 }, // 2: левый край
-                    { dx: -0.45, dy: 0.48 },  // 3: левая нижняя
-                    { dx: 0.0,  dy: 0.88 },   // 4: остриё сердца
-                    { dx: 0.45, dy: 0.48 },   // 5: правая нижняя
-                    { dx: 0.92, dy: -0.10 }   // 6: правый край
-                ];
-
-                // Делаем правую и левую стороны симметрично-красивыми
-                coords = [
-                    { dx: -0.54, dy: -0.64 },
-                    { dx: 0.0,   dy: -0.30 },
-                    { dx: 0.54,  dy: -0.64 },
-                    { dx: 0.94,  dy: -0.08 },
-                    { dx: 0.52,  dy: 0.48 },
-                    { dx: 0.0,   dy: 0.86 },
-                    { dx: -0.84, dy: 0.08 }
-                ];
-
-                constellationNodes = coords.map(function (c, idx) {
-                    return {
-                        id: idx,
-                        baseX: cx
+  // 3D-сфера из признаний на разных языках
+  var phrases = [
+    'Я тебя люблю, Молли', 'I love you, Molly', 'Te amo, Molly',
+    'Je t’aime, Molly', 'Ich liebe dich, Molly', 'Ti amo, Molly',
+    'Eu te amo, Molly', '愛してるよ、モリー', '사랑해, 몰리',
+    '我爱你，莫莉', 'أحبك يا مولي', 'Я тебе кохаю, Моллі',
+    'Kocham cię, Molly', 'Miluji tě, Molly', 'Seni seviyorum, Molly',
+    'Ik hou van jou
